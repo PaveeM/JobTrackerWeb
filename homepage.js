@@ -19,28 +19,50 @@ const jobForm = document.getElementById('jobForm');
 const jobTableBody = document.getElementById('jobTableBody');
 const logoutButton = document.getElementById('logoutButton');
 
-onAuthStateChanged(auth, (user) => {
-    if (user) {
+onAuthStateChanged(auth, (user) =>
+{
+    if (user)
+    {
         const userId = user.uid;
 
         // Fetch and display existing job applications in real-time
         const jobQuery = query(collection(db, `users/${userId}/jobs`));
-        onSnapshot(jobQuery, (snapshot) => {
-            jobTableBody.innerHTML = ""; // Clear existing rows
-            snapshot.forEach((doc) => {
+        onSnapshot(jobQuery, (snapshot) =>
+        {
+            jobTableBody.innerHTML = ""; 
+            snapshot.forEach((doc) =>
+            {
                 const job = doc.data();
+
+                const formatTimestamp = (timestamp) =>
+                {
+                    if (!timestamp) return "";
+                    const date = new Date(timestamp);
+                    return date.toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                    });
+                };
+
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td>${job.companyName}</td>
                     <td>${job.position}</td>
-                    <td>${job.applyDate}</td>
                     <td>
-                        <select class="status-select" data-id="${doc.id}">
-                            <option value="Apply" ${job.status === "Apply" ? "selected" : ""}>Apply</option>
-                            <option value="Interview" ${job.status === "Interview" ? "selected" : ""}>Interview</option>
-                            <option value="Rejected" ${job.status === "Rejected" ? "selected" : ""}>Rejected</option>
-                            <option value="Hired" ${job.status === "Hired" ? "selected" : ""}>Hired</option>
-                        </select>
+                        <input type="checkbox" class="status-checkbox" data-id="${doc.id}" data-status="Apply" ${job.status.Apply.checked ? 'checked' : ''}>
+                        <small>${formatTimestamp(job.status.Apply.timestamp)}</small>
+                    </td>
+                    <td>
+                        <input type="checkbox" class="status-checkbox" data-id="${doc.id}" data-status="Interview" ${job.status.Interview.checked ? 'checked' : ''}>
+                        <small>${formatTimestamp(job.status.Interview.timestamp)}</small>
+                    </td>
+                    <td>
+                        <input type="checkbox" class="status-checkbox" data-id="${doc.id}" data-status="Rejected" ${job.status.Rejected.checked ? 'checked' : ''}>
+                        <small>${formatTimestamp(job.status.Rejected.timestamp)}</small>
+                    </td>
+                    <td>
+                        <input type="checkbox" class="status-checkbox" data-id="${doc.id}" data-status="Hired" ${job.status.Hired.checked ? 'checked' : ''}>
+                        <small>${formatTimestamp(job.status.Hired.timestamp)}</small>
                     </td>
                     <td><button class="delete-btn" data-id="${doc.id}">Delete</button></td>
                 `;
@@ -49,67 +71,104 @@ onAuthStateChanged(auth, (user) => {
 
             // Attach delete event listeners to the delete buttons
             const deleteButtons = document.querySelectorAll('.delete-btn');
-            deleteButtons.forEach((button) => {
-                button.addEventListener('click', async () => {
+            deleteButtons.forEach((button) =>
+            {
+                button.addEventListener('click', async () =>
+                {
                     const docId = button.getAttribute('data-id');
-                    try {
+                    try
+                    {
                         await deleteDoc(doc(db, `users/${userId}/jobs`, docId));
                         console.log(`Job ${docId} deleted successfully.`);
-                    } catch (error) {
+                    }
+                    catch (error)
+                    {
                         console.error(`Error deleting job ${docId}:`, error);
                     }
                 });
             });
 
-            // Attach change event listeners to the status dropdowns
-            const statusSelects = document.querySelectorAll('.status-select');
-            statusSelects.forEach((select) => {
-                select.addEventListener('change', async () => {
-                    const docId = select.getAttribute('data-id');
-                    const newStatus = select.value;
-                    try {
-                        await updateDoc(doc(db, `users/${userId}/jobs`, docId), { status: newStatus });
-                        console.log(`Job ${docId} status updated to ${newStatus}`);
-                    } catch (error) {
-                        console.error(`Error updating status for job ${docId}:`, error);
+            // Attach change event listeners to the status checkboxes
+            const statusCheckboxes = document.querySelectorAll('.status-checkbox');
+            statusCheckboxes.forEach((checkbox) =>
+            {
+                checkbox.addEventListener('change', async () =>
+                {
+                    const docId = checkbox.getAttribute('data-id');
+                    const status = checkbox.getAttribute('data-status');
+                    const isChecked = checkbox.checked;
+                    const timestamp = isChecked ? new Date().toISOString() : null;
+
+                    try
+                    {
+                        await updateDoc(doc(db, `users/${userId}/jobs`, docId), {
+                            [`status.${status}`]: {
+                                checked: isChecked,
+                                timestamp: timestamp
+                            }
+                        });
+                        console.log(`Status updated: ${status} - ${isChecked}`);
+                    }
+                    catch (error)
+                    {
+                        console.error(`Error updating status: ${status}`, error);
                     }
                 });
             });
         });
 
         // Add new job application
-        jobForm.addEventListener('submit', async (e) => {
+        jobForm.addEventListener('submit', async (e) =>
+        {
             e.preventDefault();
             const companyName = document.getElementById('companyName').value;
             const position = document.getElementById('position').value;
             const applyDate = document.getElementById('applyDate').value;
 
-            try {
+            try
+            {
                 await addDoc(collection(db, `users/${userId}/jobs`), {
                     companyName,
                     position,
                     applyDate,
-                    status: "Apply", // Default status
+                    status: {
+                        Apply: { checked: true, timestamp: new Date().toISOString() },
+                        Interview: { checked: false, timestamp: null },
+                        Rejected: { checked: false, timestamp: null },
+                        Hired: { checked: false, timestamp: null }
+                    }
                 });
-                jobForm.reset(); // Clear the form
-            } catch (error) {
+                jobForm.reset(); 
+            }
+            catch (error)
+            {
                 console.error("Error adding job application:", error);
             }
         });
 
         // Logout functionality
-        logoutButton.addEventListener('click', async () => {
-            try {
+        logoutButton.addEventListener('click', async () =>
+        {
+            try
+            {
                 await signOut(auth);
-                localStorage.removeItem('loggedInUserId'); // Clear local storage
-                window.location.href = 'index.html'; // Redirect to login page
-            } catch (error) {
+                localStorage.removeItem('loggedInUserId'); 
+                window.location.href = 'index.html'; 
+            }
+            catch (error)
+            {
                 console.error("Error logging out:", error);
             }
         });
-    } else {
+    }
+    else
+    {
         // Redirect to login if the user is not authenticated
         window.location.href = 'index.html';
     }
 });
+
+
+
+
 

@@ -5,8 +5,7 @@
     font-family:"poppins",sans-serif;
 }
 body{
-    background-color: #c9d6ff;
-    background:linear-gradient(to right,#e2e2e2,#c9d6ff);
+    background-color: #fdd6a7;
 }
 .container{
     background:#fff;
@@ -86,7 +85,7 @@ button{
     outline:none;
     border:none;
     width:100%;
-    background:rgb(125,125,235);
+    background:rgb(255,99,71);
     color:white;
     cursor:pointer;
     transition:0.9s;
@@ -125,7 +124,7 @@ button:hover{
     font-weight:bold;
 }
  #signUpButton, #signInButton{
-    color:rgb(125,125,235);
+    color:rgb(255, 99, 71);
     border:none;
     background-color:transparent;
     font-size:1rem;
@@ -145,4 +144,8 @@ button:hover{
     opacity:0;
     animation:fadeOut 7s forwards;
 
-}
+} 
+
+
+
+

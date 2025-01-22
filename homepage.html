@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!-- <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,10 +7,14 @@
     <style>
         body {
             padding: 30px;
-            background: linear-gradient(to right, #e2e2e2, #c9d6ff);
+            background-color: #fdd6a7;
         }
         h1 {
             text-align: center;
+            font-family: sans-serif;
+        }
+        h2 {
+            font-family: sans-serif;
         }
         form, table {
             margin: 20px auto;
@@ -75,6 +79,17 @@
         #logoutButton:hover {
             background-color: #e60000;
         }
+        input[type="checkbox"] {
+            margin-right: 5px;
+        }
+        small {
+            display: block;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        tr{
+            font-family:sans-serif;
+        }
     </style>
     <script type="module" src="./homepage.js"></script>
 </head>
@@ -92,8 +107,10 @@
             <tr>
                 <th>Company</th>
                 <th>Position</th>
-                <th>Apply Date</th>
-                <th>Status</th>
+                <th>Apply</th>
+                <th>Interview</th>
+                <th>Rejected</th>
+                <th>Hired</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -103,4 +120,90 @@
     <button id="logoutButton">Logout</button>
 </body>
 </html>
+
+
+ -->
+
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Tracker</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* Custom Background Color */
+        body {
+            background-color: #fdd6a7;
+        }
+
+        /* Custom "Add Job" Button Color */
+        #addJobButton {
+            background-color: rgb(255, 99, 71);
+            border-color: rgb(255, 99, 71);
+        }
+
+        #addJobButton:hover {
+            background-color: rgba(255, 99, 71, 0.8);
+            border-color: rgba(255, 99, 71, 0.8);
+        }
+    </style>
+    <script type="module" src="./homepage.js"></script>
+</head>
+<body>
+    <div class="container py-5">
+        <h1 class="text-center mb-4">Job Application Tracker</h1>
+        <!-- Job Form -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form id="jobForm" class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" id="companyName" class="form-control" placeholder="Company Name" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" id="position" class="form-control" placeholder="Position" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="date" id="applyDate" class="form-control" required>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" id="addJobButton" class="btn btn-success">Add Job</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tracked Applications Table -->
+        <h2 class="mb-3">Tracked Applications</h2>
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Company</th>
+                        <th>Position</th>
+                        <th>Apply</th>
+                        <th>Interview</th>
+                        <th>Rejected</th>
+                        <th>Hired</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="jobTableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Logout Button -->
+        <div class="text-center">
+            <button id="logoutButton" class="btn btn-danger">Logout</button>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
 
