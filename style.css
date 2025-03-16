@@ -145,6 +145,49 @@ button:hover{
     animation:fadeOut 7s forwards;
 
 } 
+.input-group {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    margin-bottom: 20px; 
+}
+
+.input-group label {
+    position: absolute;
+    left: 30px; /* Adjust label position */
+    top: 50%; 
+    transform: translateY(-50%);
+    transition: 0.3s ease all;
+    color: #757575;
+    pointer-events: none; 
+}
+
+.input-group input {
+    width: 100%;
+    padding: 10px 30px;
+    font-size: 1rem;
+    border: none;
+    border-bottom: 1px solid #757575;
+    background-color: transparent;
+    outline: none;
+}
+
+.input-group input:focus ~ label,
+.input-group input:not(:placeholder-shown) ~ label {
+    top: 5px; 
+    font-size: 0.8rem;
+    color: #ff6347;
+}
+
+.error-message {
+    color: red;
+    font-size: 0.85rem;
+    margin-top: 5px;
+    display: none;
+    position: relative;
+}
+
+
 
 
 
