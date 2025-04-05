@@ -36,6 +36,13 @@
         </div>
         
         <div class="input-group">
+            <i class="fas fa-user"></i>
+            <input type="text" id="username" placeholder="Username" required>
+            <label for="username">Username</label>
+            <div id="usernameError" class="error-message"></div>
+        </div>
+
+        <div class="input-group">
             <i class="fas fa-lock"></i>
             <input type="password" id="rPassword"  placeholder="Password" required>
             <label for="rPassword">Password</label>
@@ -60,10 +67,16 @@
         <form method="post" action="">
           <div id="signInMessage" class="messageDiv" style="display:none;"></div>
 
-          <div class="input-group">
+          <!-- <div class="input-group">
               <i class="fas fa-envelope"></i>
               <input type="email"  id="email" placeholder="Email" required>
               <label for="email">Email</label>
+          </div> -->
+          
+          <div class="input-group">
+              <i class="fas fa-user"></i>
+              <input type="text" id="usernameOrEmail" placeholder="Username or Email" required>
+              <label for="usernameOrEmail">Username or Email</label>
           </div>
           <div class="input-group">
               <i class="fas fa-lock"></i>
