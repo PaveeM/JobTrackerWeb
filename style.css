@@ -187,6 +187,10 @@ button:hover{
     position: relative;
 }
 
+#signUpMessage:contains("Verification email sent. Please check your inbox") {
+    color: green;
+    font-weight: bold;
+}
 
 
 

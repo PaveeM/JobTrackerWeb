@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, onSnapshot, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, onSnapshot, deleteDoc, doc, updateDoc, setDoc, getDocs, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyA4UzJeaX29SitWY6W7wsCMNj0dEQrvuyU",
@@ -165,6 +165,99 @@ onAuthStateChanged(auth, (user) =>
     {
         // Redirect to login if the user is not authenticated
         window.location.href = 'index.html';
+    }
+});
+
+// Function to check if a field is already taken
+async function isFieldTaken(field, value) 
+{
+    const querySnapshot = await getDocs(query(collection(db, "users"), where(field, "==", value)));
+    return !querySnapshot.empty; // Returns true if the field is already taken
+}
+
+// Handle Sign-Up
+document.getElementById('submitSignUp').addEventListener('click', async (event) => 
+{
+    event.preventDefault();
+
+    // Get input values
+    const firstName = document.getElementById('fName').value.trim();
+    const lastName = document.getElementById('lName').value.trim();
+    const email = document.getElementById('rEmail').value.trim();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('rPassword').value.trim();
+
+    let isValid = true;
+    isValid &= validateInput(firstName, nameRegex, "First name must contain only letters (min 2 characters)", "fNameError");
+    isValid &= validateInput(lastName, nameRegex, "Last name must contain only letters (min 2 characters)", "lNameError");
+    isValid &= validateInput(email, emailRegex, "Invalid email format", "rEmailError");
+    isValid &= validateInput(username, usernameRegex, "Username must be alphanumeric (min 3 characters)", "usernameError");
+
+    // If validation fails, stop the process
+    if (!isValid) 
+    {
+        return;
+    }
+
+    try 
+    {
+        // Check if any field is already taken
+        const isEmailTaken = await isFieldTaken("email", email);
+        const isUsernameTaken = await isFieldTaken("username", username);
+        const isFirstNameTaken = await isFieldTaken("firstName", firstName);
+        const isLastNameTaken = await isFieldTaken("lastName", lastName);
+
+        if (isEmailTaken) 
+        {
+            showMessage('Email is already taken.', 'signUpMessage');
+            return;
+        }
+
+        if (isUsernameTaken) 
+        {
+            showMessage('Username is already taken.', 'signUpMessage');
+            return;
+        }
+
+        if (isFirstNameTaken) 
+        {
+            showMessage('First Name is already taken.', 'signUpMessage');
+            return;
+        }
+
+        if (isLastNameTaken) 
+        {
+            showMessage('Last Name is already taken.', 'signUpMessage');
+            return;
+        }
+
+        // Create a new user
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Add user data to Firestore
+        await setDoc(doc(db, "users", user.uid), 
+        {
+            email: email,
+            firstName: firstName,
+            lastName: lastName,
+            username: username
+        });
+
+        // Send email verification
+        await sendEmailVerification(user);
+        showMessage('Verification email sent. Please check your inbox.', 'signUpMessage');
+
+        // Redirect to the login page after delay
+        setTimeout(() => 
+        {
+            window.location.href = 'index.html';
+        }, 2000);
+    } 
+    catch (error) 
+    {
+        console.error("Error signing up:", error);
+        showMessage('Unable to create account.', 'signUpMessage');
     }
 });
 
