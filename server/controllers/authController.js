@@ -41,7 +41,8 @@ exports.register = async (req, res) => {
         );
 
         // Send verification email
-        const verifyURL = `http://localhost:${process.env.PORT}/api/auth/verify/${verificationToken}`;
+        const baseURL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+        const verifyURL = `${baseURL}/api/auth/verify/${verificationToken}`;
 
         await transporter.sendMail({
             from: `"JobTracker" <${process.env.EMAIL_USER}>`,
