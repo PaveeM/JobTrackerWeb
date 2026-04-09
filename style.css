@@ -143,8 +143,16 @@ button:hover{
     font-size:1rem;
     opacity:0;
     animation:fadeOut 7s forwards;
+}
 
-} 
+.messageDiv.success{
+    background-color: #4CAF50;
+}
+
+.messageDiv.error{
+    background-color: hsl(327,90%,28%);
+}
+
 .input-group {
     display: flex;
     flex-direction: column;

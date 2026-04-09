@@ -1,0 +1,186 @@
+const pool = require('../config/db');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const transporter = require('../config/mailer');
+require('dotenv').config();
+
+// Register
+exports.register = async (req, res) => {
+    try {
+        const { firstName, lastName, email, username, password } = req.body;
+
+        if (!firstName || !lastName || !email || !username || !password) {
+            return res.status(400).json({ error: 'All fields are required.' });
+        }
+
+        const [existingEmail] = await pool.query(
+            'SELECT id FROM users WHERE email = ?', [email]
+        );
+        if (existingEmail.length > 0) {
+            return res.status(409).json({ error: 'Email is already taken.' });
+        }
+
+        const [existingUsername] = await pool.query(
+            'SELECT id FROM users WHERE username = ?', [username]
+        );
+        if (existingUsername.length > 0) {
+            return res.status(409).json({ error: 'Username is already taken.' });
+        }
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        const uid = crypto.randomUUID();
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+
+        await pool.query(
+            `INSERT INTO users (uid, first_name, last_name, email, username, password, is_verified, verification_token) 
+             VALUES (?, ?, ?, ?, ?, ?, false, ?)`,
+            [uid, firstName, lastName, email, username, hashedPassword, verificationToken]
+        );
+
+        // Send verification email
+        const verifyURL = `http://localhost:${process.env.PORT}/api/auth/verify/${verificationToken}`;
+
+        await transporter.sendMail({
+            from: `"JobTracker" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: 'Verify your email - JobTracker',
+            html: `
+                <h2>Welcome to JobTracker!</h2>
+                <p>Hi ${firstName},</p>
+                <p>Click the button below to verify your email:</p>
+                <a href="${verifyURL}" style="
+                    display: inline-block;
+                    padding: 12px 24px;
+                    background-color: #4CAF50;
+                    color: white;
+                    text-decoration: none;
+                    border-radius: 5px;
+                    font-size: 16px;
+                ">Verify Email</a>
+                <p>Or copy this link: ${verifyURL}</p>
+                <p>This link expires in 24 hours.</p>
+            `
+        });
+
+        res.status(201).json({
+            message: 'Registration successful! Please check your email to verify your account.'
+        });
+
+    } catch (err) {
+        console.error('Register error:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+};
+
+// Verify Email
+exports.verifyEmail = async (req, res) => {
+    try {
+        const { token } = req.params;
+
+        const [users] = await pool.query(
+            'SELECT id FROM users WHERE verification_token = ?', [token]
+        );
+
+        if (users.length === 0) {
+            return res.send('<h2>❌ Invalid or expired verification link.</h2>');
+        }
+
+        await pool.query(
+            'UPDATE users SET is_verified = true, verification_token = NULL WHERE verification_token = ?',
+            [token]
+        );
+
+        res.send(`
+            <h2>✅ Email verified successfully!</h2>
+            <p>You can now <a href="/index.html">login here</a>.</p>
+        `);
+
+    } catch (err) {
+        console.error('Verify error:', err);
+        res.status(500).send('<h2>❌ Something went wrong.</h2>');
+    }
+};
+
+// Login
+exports.login = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({ error: 'Email and password are required.' });
+        }
+
+        const [users] = await pool.query(
+            'SELECT * FROM users WHERE email = ? OR username = ?',
+            [email, email]
+        );
+
+        if (users.length === 0) {
+            return res.status(401).json({ error: 'Invalid email/username or password.' });
+        }
+
+        const user = users[0];
+
+        // Check if email is verified
+        if (!user.is_verified) {
+            return res.status(403).json({ error: 'Please verify your email before logging in.' });
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) {
+            return res.status(401).json({ error: 'Invalid email/username or password.' });
+        }
+
+        const token = jwt.sign(
+            { id: user.id, uid: user.uid, email: user.email, username: user.username },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        res.json({
+            message: 'Login successful.',
+            token,
+            user: {
+                uid: user.uid,
+                firstName: user.first_name,
+                lastName: user.last_name,
+                email: user.email,
+                username: user.username
+            }
+        });
+
+    } catch (err) {
+        console.error('Login error:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+};
+
+// Get current user
+exports.getMe = async (req, res) => {
+    try {
+        const [users] = await pool.query(
+            'SELECT uid, first_name, last_name, email, username FROM users WHERE id = ?',
+            [req.user.id]
+        );
+
+        if (users.length === 0) {
+            return res.status(404).json({ error: 'User not found.' });
+        }
+
+        const user = users[0];
+        res.json({
+            uid: user.uid,
+            firstName: user.first_name,
+            lastName: user.last_name,
+            email: user.email,
+            username: user.username
+        });
+
+    } catch (err) {
+        console.error('GetMe error:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+};
