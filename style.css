@@ -142,7 +142,7 @@ button:hover{
     border-radius: 5px;
     font-size:1rem;
     opacity:0;
-    animation:fadeOut 7s forwards;
+    transition: opacity 0.3s ease;
 }
 
 .messageDiv.success{
