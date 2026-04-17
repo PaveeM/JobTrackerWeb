@@ -8,14 +8,10 @@ const jobRoutes = require('./routes/jobRoutes');
 
 const app = express();
 
+const frontendPath = path.join(__dirname, '..');
+
 app.use(cors());
 app.use(express.json());
-
-// Log paths for debugging
-const frontendPath = path.join(__dirname, '..');
-console.log('📁 __dirname:', __dirname);
-console.log('📁 Frontend path:', frontendPath);
-console.log('📁 Files:', require('fs').readdirSync(frontendPath));
 
 // Serve frontend files
 app.use(express.static(frontendPath));
