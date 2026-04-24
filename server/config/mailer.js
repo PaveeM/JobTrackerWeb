@@ -1,18 +1,8 @@
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 require('dotenv').config();
 
-const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-transporter.verify()
-    .then(() => console.log('✅ Email service ready'))
-    .catch((err) => console.error('❌ Email service error:', err.message));
+console.log('✅ Email service ready (Resend)');
 
-module.exports = transporter;
+module.exports = resend;

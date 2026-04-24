@@ -44,8 +44,10 @@ exports.register = async (req, res) => {
         const baseURL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
         const verifyURL = `${baseURL}/api/auth/verify/${verificationToken}`;
 
-        await transporter.sendMail({
-            from: `"JobTracker" <${process.env.EMAIL_USER}>`,
+        await transporter.emails.send({
+            // ใช้ onboarding@resend.dev ได้สำหรับทดสอบ
+            // ถ้าจะใช้อีเมลตัวเอง ต้อง verify domain ใน Resend ก่อน
+            from: 'JobTracker <onboarding@resend.dev>',
             to: email,
             subject: 'Verify your email - JobTracker',
             html: `
@@ -62,7 +64,6 @@ exports.register = async (req, res) => {
                     font-size: 16px;
                 ">Verify Email</a>
                 <p>Or copy this link: ${verifyURL}</p>
-                <p>This link expires in 24 hours.</p>
             `
         });
 
