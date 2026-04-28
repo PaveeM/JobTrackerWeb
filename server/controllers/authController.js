@@ -160,6 +160,68 @@ exports.login = async (req, res) => {
     }
 };
 
+// Resend Verification Email
+exports.resendVerification = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'Email is required.' });
+        }
+
+        const [users] = await pool.query(
+            'SELECT id, first_name, is_verified FROM users WHERE email = ?', [email]
+        );
+
+        if (users.length === 0) {
+            return res.status(404).json({ error: 'Email not found.' });
+        }
+
+        const user = users[0];
+
+        if (user.is_verified) {
+            return res.status(400).json({ error: 'Email is already verified.' });
+        }
+
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+
+        await pool.query(
+            'UPDATE users SET verification_token = ? WHERE id = ?',
+            [verificationToken, user.id]
+        );
+
+        const baseURL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+        const verifyURL = `${baseURL}/api/auth/verify/${verificationToken}`;
+
+        await transporter.emails.send({
+            from: 'JobTracker <onboarding@resend.dev>',
+            to: email,
+            subject: 'Verify your email - JobTracker',
+            html: `
+                <h2>Welcome to JobTracker!</h2>
+                <p>Hi ${user.first_name},</p>
+                <p>Click the button below to verify your email:</p>
+                <a href="${verifyURL}" style="
+                    display: inline-block;
+                    padding: 12px 24px;
+                    background-color: #4CAF50;
+                    color: white;
+                    text-decoration: none;
+                    border-radius: 5px;
+                    font-size: 16px;
+                ">Verify Email</a>
+                <p>Or copy this link: ${verifyURL}</p>
+            `
+        });
+
+        res.json({ message: 'Verification email sent! Please check your inbox.' });
+
+    } catch (err) {
+        console.error('Resend verification error:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+};
+
 // Get current user
 exports.getMe = async (req, res) => {
     try {

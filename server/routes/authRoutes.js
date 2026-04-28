@@ -6,6 +6,7 @@ const verifyToken = require('../middleware/auth');
 router.post('/register', authController.register);
 router.post('/login', authController.login);
 router.get('/verify/:token', authController.verifyEmail);
+router.post('/resend-verification', authController.resendVerification);
 router.get('/me', verifyToken, authController.getMe);
 
 module.exports = router;
