@@ -160,6 +160,91 @@ exports.login = async (req, res) => {
     }
 };
 
+// Forgot Password
+exports.forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) return res.status(400).json({ error: 'Email is required.' });
+
+        const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+
+        if (users.length === 0) {
+            return res.json({ message: 'If that email exists, a reset link has been sent.' });
+        }
+
+        const user = users[0];
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const resetExpires = new Date(Date.now() + 60 * 60 * 1000);
+
+        await pool.query(
+            'UPDATE users SET reset_token = ?, reset_token_expires = ? WHERE id = ?',
+            [resetToken, resetExpires, user.id]
+        );
+
+        const baseURL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+        const resetURL = `${baseURL}/reset-password.html?token=${resetToken}`;
+
+        await transporter.emails.send({
+            from: 'JobTracker <onboarding@resend.dev>',
+            to: email,
+            subject: 'Reset your password - JobTracker',
+            html: `
+                <h2>Password Reset Request</h2>
+                <p>Hi ${user.first_name},</p>
+                <p>Click the button below to reset your password. This link expires in 1 hour.</p>
+                <a href="${resetURL}" style="
+                    display: inline-block;
+                    padding: 12px 24px;
+                    background-color: #4CAF50;
+                    color: white;
+                    text-decoration: none;
+                    border-radius: 5px;
+                    font-size: 16px;
+                ">Reset Password</a>
+                <p>Or copy this link: ${resetURL}</p>
+                <p>If you didn't request this, you can ignore this email.</p>
+            `
+        });
+
+        res.json({ message: 'If that email exists, a reset link has been sent.' });
+
+    } catch (err) {
+        console.error('ForgotPassword error:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+};
+
+// Reset Password
+exports.resetPassword = async (req, res) => {
+    try {
+        const { token, password } = req.body;
+        if (!token || !password) return res.status(400).json({ error: 'Token and password are required.' });
+
+        const [users] = await pool.query(
+            'SELECT * FROM users WHERE reset_token = ? AND reset_token_expires > NOW()',
+            [token]
+        );
+
+        if (users.length === 0) {
+            return res.status(400).json({ error: 'Invalid or expired reset link.' });
+        }
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        await pool.query(
+            'UPDATE users SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?',
+            [hashedPassword, users[0].id]
+        );
+
+        res.json({ message: 'Password reset successful. You can now log in.' });
+
+    } catch (err) {
+        console.error('ResetPassword error:', err);
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+};
+
 // Get current user
 exports.getMe = async (req, res) => {
     try {

@@ -145,14 +145,52 @@ function showMessage(message, divId, type = 'error')
 }
 
 // Handle form toggling
-document.getElementById('signUpButton').addEventListener('click', function () 
+document.getElementById('signUpButton').addEventListener('click', function ()
 {
     document.getElementById('signIn').style.display = "none";
     document.getElementById('signup').style.display = "block";
 });
 
-document.getElementById('signInButton').addEventListener('click', function () 
+document.getElementById('signInButton').addEventListener('click', function ()
 {
     document.getElementById('signIn').style.display = "block";
     document.getElementById('signup').style.display = "none";
+});
+
+document.getElementById('recoverPasswordLink').addEventListener('click', function (e)
+{
+    e.preventDefault();
+    document.getElementById('signIn').style.display = "none";
+    document.getElementById('forgotPassword').style.display = "block";
+});
+
+document.getElementById('backToSignIn').addEventListener('click', function ()
+{
+    document.getElementById('forgotPassword').style.display = "none";
+    document.getElementById('signIn').style.display = "block";
+});
+
+// Handle Forgot Password
+document.getElementById('submitForgot').addEventListener('click', async (event) =>
+{
+    event.preventDefault();
+    const email = document.getElementById('forgotEmail').value.trim();
+    if (!email) return;
+
+    try
+    {
+        const res = await fetch(`${API_URL}/auth/forgot-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+
+        const data = await res.json();
+        showMessage(data.message || data.error, 'forgotMessage', res.ok ? 'success' : 'error');
+    }
+    catch (error)
+    {
+        console.error('Forgot password error:', error);
+        showMessage('Something went wrong. Please try again.', 'forgotMessage');
+    }
 });
