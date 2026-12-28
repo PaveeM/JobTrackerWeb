@@ -57,23 +57,3 @@ Keeping each user's job search private happens automatically behind the scenes:
 | **Sign In / Register / Recover** (`index.html`) | Combined authentication screen for signing in, registering a new account with live validation, or requesting a password reset email. |
 | **Job Tracker Dashboard** (`homepage.html`) | Protected workspace for adding new job applications, toggling status stages with live timestamps, deleting entries, and logging out. |
 | **Reset Password** (`reset-password.html`) | Dedicated page opened from a password-reset email link to enter and confirm a new password. |
-
----
-
-## 5. Why It Was Built This Way
-
-* **Single-Server Simplicity on Railway:** Express serves both the static frontend pages and the backend API from one Node.js server deployed on Railway, keeping setup simple and updates automatic whenever code is pushed to GitHub.
-* **Structured Relational Data:** MySQL links `jobs` directly to `users` via a foreign key with cascading deletes, keeping application records organized and consistent.
-* **Stateless Authentication:** Using JWT tokens lets the server authenticate every API call without maintaining server-side session storage.
-* **Lightweight Frontend:** Built with standard HTML, CSS, JavaScript, and Bootstrap—no bundler or heavy framework needed, keeping pages fast and easy to maintain.
-
----
-
-## 6. Future Improvements
-
-As the app grows, it can be upgraded in stages:
-
-* **Stronger Security Hardening:** Move frontend files into a dedicated `public/` directory (instead of serving from the repository root), sanitize job fields before rendering in the table to prevent XSS, add rate limiting on auth endpoints, and move JWT storage from `localStorage` to `HttpOnly` cookies.
-* **Search, Filtering & Editing:** Add keyword search, status filter tabs (e.g., Interviewing, Hired), and the ability to edit job details or save notes and job-posting URLs.
-* **Production Email Delivery:** Connect a verified custom domain in Resend (replacing `onboarding@resend.dev`) and add a "Resend Verification Email" option on the sign-in page.
-* **Dashboard Insights & Reminders:** Display summary metrics (total applied, interview rate, offers) and add optional reminders to follow up on open applications.
