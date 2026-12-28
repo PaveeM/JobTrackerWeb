@@ -8,7 +8,7 @@ const jobRoutes = require('./routes/jobRoutes');
 
 const app = express();
 
-const frontendPath = path.join(__dirname, '..');
+const frontendPath = path.join(__dirname, '..', 'public');
 
 app.use(cors());
 app.use(express.json());
