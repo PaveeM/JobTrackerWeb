@@ -135,7 +135,7 @@ function showMessage(message, divId, type = 'error')
 {
     const messageDiv = document.getElementById(divId);
     messageDiv.style.display = "block";
-    messageDiv.innerHTML = message;
+    messageDiv.textContent = message;
     messageDiv.className = `messageDiv ${type}`;
     messageDiv.style.opacity = 1;
     setTimeout(() =>

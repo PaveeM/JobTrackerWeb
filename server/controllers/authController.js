@@ -5,31 +5,83 @@ const crypto = require('crypto');
 const transporter = require('../config/mailer');
 require('dotenv').config();
 
+const NAME_REGEX = /^[A-Za-z]{2,100}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_REGEX = /^[A-Za-z0-9_]{3,100}$/;
+const HEX_TOKEN_REGEX = /^[a-f0-9]{64}$/i;
+const MIN_PASSWORD_LENGTH = 6;
+const MAX_PASSWORD_LENGTH = 128;
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // Register
 exports.register = async (req, res) => {
     try {
         const { firstName, lastName, email, username, password } = req.body;
 
-        if (!firstName || !lastName || !email || !username || !password) {
+        if (
+            typeof firstName !== 'string' ||
+            typeof lastName !== 'string' ||
+            typeof email !== 'string' ||
+            typeof username !== 'string' ||
+            typeof password !== 'string'
+        ) {
             return res.status(400).json({ error: 'All fields are required.' });
         }
 
+        const trimmedFirstName = firstName.trim();
+        const trimmedLastName = lastName.trim();
+        const trimmedEmail = email.trim();
+        const trimmedUsername = username.trim();
+        const trimmedPassword = password.trim();
+
+        if (!trimmedFirstName || !trimmedLastName || !trimmedEmail || !trimmedUsername || !trimmedPassword) {
+            return res.status(400).json({ error: 'All fields are required.' });
+        }
+
+        if (!NAME_REGEX.test(trimmedFirstName)) {
+            return res.status(400).json({ error: 'First name must contain only letters (2-100 characters).' });
+        }
+
+        if (!NAME_REGEX.test(trimmedLastName)) {
+            return res.status(400).json({ error: 'Last name must contain only letters (2-100 characters).' });
+        }
+
+        if (trimmedEmail.length > 255 || !EMAIL_REGEX.test(trimmedEmail)) {
+            return res.status(400).json({ error: 'Invalid email format.' });
+        }
+
+        if (!USERNAME_REGEX.test(trimmedUsername)) {
+            return res.status(400).json({ error: 'Username must be alphanumeric or underscores (3-100 characters).' });
+        }
+
+        if (trimmedPassword.length < MIN_PASSWORD_LENGTH || trimmedPassword.length > MAX_PASSWORD_LENGTH) {
+            return res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+        }
+
         const [existingEmail] = await pool.query(
-            'SELECT id FROM users WHERE email = ?', [email]
+            'SELECT id FROM users WHERE email = ?', [trimmedEmail]
         );
         if (existingEmail.length > 0) {
             return res.status(409).json({ error: 'Email is already taken.' });
         }
 
         const [existingUsername] = await pool.query(
-            'SELECT id FROM users WHERE username = ?', [username]
+            'SELECT id FROM users WHERE username = ?', [trimmedUsername]
         );
         if (existingUsername.length > 0) {
             return res.status(409).json({ error: 'Username is already taken.' });
         }
 
         const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+        const hashedPassword = await bcrypt.hash(trimmedPassword, salt);
 
         const uid = crypto.randomUUID();
         const verificationToken = crypto.randomBytes(32).toString('hex');
@@ -37,22 +89,23 @@ exports.register = async (req, res) => {
         await pool.query(
             `INSERT INTO users (uid, first_name, last_name, email, username, password, is_verified, verification_token) 
              VALUES (?, ?, ?, ?, ?, ?, false, ?)`,
-            [uid, firstName, lastName, email, username, hashedPassword, verificationToken]
+            [uid, trimmedFirstName, trimmedLastName, trimmedEmail, trimmedUsername, hashedPassword, verificationToken]
         );
 
         // Send verification email
         const baseURL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
         const verifyURL = `${baseURL}/api/auth/verify/${verificationToken}`;
+        const safeFirstName = escapeHtml(trimmedFirstName);
 
         await transporter.emails.send({
             // ใช้ onboarding@resend.dev ได้สำหรับทดสอบ
             // ถ้าจะใช้อีเมลตัวเอง ต้อง verify domain ใน Resend ก่อน
             from: 'JobTracker <onboarding@resend.dev>',
-            to: email,
+            to: trimmedEmail,
             subject: 'Verify your email - JobTracker',
             html: `
                 <h2>Welcome to JobTracker!</h2>
-                <p>Hi ${firstName},</p>
+                <p>Hi ${safeFirstName},</p>
                 <p>Click the button below to verify your email:</p>
                 <a href="${verifyURL}" style="
                     display: inline-block;
@@ -82,12 +135,16 @@ exports.verifyEmail = async (req, res) => {
     try {
         const { token } = req.params;
 
+        if (typeof token !== 'string' || !HEX_TOKEN_REGEX.test(token)) {
+            return res.status(400).send('<h2>❌ Invalid or expired verification link.</h2>');
+        }
+
         const [users] = await pool.query(
             'SELECT id FROM users WHERE verification_token = ?', [token]
         );
 
         if (users.length === 0) {
-            return res.send('<h2>❌ Invalid or expired verification link.</h2>');
+            return res.status(400).send('<h2>❌ Invalid or expired verification link.</h2>');
         }
 
         await pool.query(
@@ -111,13 +168,22 @@ exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string') {
             return res.status(400).json({ error: 'Email and password are required.' });
+        }
+
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail || !password) {
+            return res.status(400).json({ error: 'Email and password are required.' });
+        }
+
+        if (trimmedEmail.length > 255 || password.length > MAX_PASSWORD_LENGTH) {
+            return res.status(401).json({ error: 'Invalid email/username or password.' });
         }
 
         const [users] = await pool.query(
             'SELECT * FROM users WHERE email = ? OR username = ?',
-            [email, email]
+            [trimmedEmail, trimmedEmail]
         );
 
         if (users.length === 0) {
@@ -164,9 +230,16 @@ exports.login = async (req, res) => {
 exports.forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
-        if (!email) return res.status(400).json({ error: 'Email is required.' });
+        if (typeof email !== 'string' || !email.trim()) {
+            return res.status(400).json({ error: 'Email is required.' });
+        }
 
-        const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        const trimmedEmail = email.trim();
+        if (trimmedEmail.length > 255 || !EMAIL_REGEX.test(trimmedEmail)) {
+            return res.status(400).json({ error: 'Invalid email format.' });
+        }
+
+        const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [trimmedEmail]);
 
         if (users.length === 0) {
             return res.json({ message: 'If that email exists, a reset link has been sent.' });
@@ -183,14 +256,15 @@ exports.forgotPassword = async (req, res) => {
 
         const baseURL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
         const resetURL = `${baseURL}/reset-password.html?token=${resetToken}`;
+        const safeFirstName = escapeHtml(user.first_name);
 
         await transporter.emails.send({
             from: 'JobTracker <onboarding@resend.dev>',
-            to: email,
+            to: trimmedEmail,
             subject: 'Reset your password - JobTracker',
             html: `
                 <h2>Password Reset Request</h2>
-                <p>Hi ${user.first_name},</p>
+                <p>Hi ${safeFirstName},</p>
                 <p>Click the button below to reset your password. This link expires in 1 hour.</p>
                 <a href="${resetURL}" style="
                     display: inline-block;
@@ -218,7 +292,18 @@ exports.forgotPassword = async (req, res) => {
 exports.resetPassword = async (req, res) => {
     try {
         const { token, password } = req.body;
-        if (!token || !password) return res.status(400).json({ error: 'Token and password are required.' });
+        if (typeof token !== 'string' || typeof password !== 'string' || !token || !password) {
+            return res.status(400).json({ error: 'Token and password are required.' });
+        }
+
+        const trimmedPassword = password.trim();
+        if (!HEX_TOKEN_REGEX.test(token)) {
+            return res.status(400).json({ error: 'Invalid or expired reset link.' });
+        }
+
+        if (trimmedPassword.length < MIN_PASSWORD_LENGTH || trimmedPassword.length > MAX_PASSWORD_LENGTH) {
+            return res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+        }
 
         const [users] = await pool.query(
             'SELECT * FROM users WHERE reset_token = ? AND reset_token_expires > NOW()',
@@ -230,7 +315,7 @@ exports.resetPassword = async (req, res) => {
         }
 
         const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+        const hashedPassword = await bcrypt.hash(trimmedPassword, salt);
 
         await pool.query(
             'UPDATE users SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?',
