@@ -31,6 +31,12 @@ Register → Verify email → Login → Add jobs → Track progress → Logout
 
 ---
 
+## How It Works (System Design)
+
+For an easy-to-follow overview of how the web app, Express server, MySQL database, and Resend email service work together, see [How JobTracker Works](./SYSTEM_DESIGN.md).
+
+---
+
 ## 👤 Author
 
 **Pavee M.**
